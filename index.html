@@ -1,0 +1,1712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Performance Tracker — Hands-On Session</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Sora:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4faf6;
+    --surface: #ffffff;
+    --card: #ffffff;
+    --border: #c9e8d4;
+    --accent: #1e8c4a;
+    --accent2: #2db368;
+    --accent3: #16a34a;
+    --accent4: #d97706;
+    --accent5: #dc2626;
+    --text: #1a2e22;
+    --muted: #6b7c72;
+    --code-bg: #f0f7f3;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Sora', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  header {
+    background: linear-gradient(135deg, #e8f7ee 0%, #ffffff 50%, #edf9f2 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+  }
+
+  .header-inner {
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 14px 32px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .logo {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .header-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .header-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .progress-label { font-size: 12px; color: var(--muted); font-family: 'JetBrains Mono', monospace; }
+  
+  .progress-bar-wrap {
+    width: 160px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  #globalProgress {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 4px;
+    width: 0%;
+    transition: width 0.5s ease;
+  }
+
+  /* LAYOUT */
+  .layout {
+    display: flex;
+    max-width: 1300px;
+    margin: 0 auto;
+    gap: 0;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 260px;
+    min-height: calc(100vh - 57px);
+    border-right: 1px solid var(--border);
+    padding: 24px 0;
+    position: sticky;
+    top: 57px;
+    height: calc(100vh - 57px);
+    overflow-y: auto;
+    flex-shrink: 0;
+  }
+
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-track { background: transparent; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+
+  .sidebar-section-title {
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    padding: 0 20px 8px;
+    margin-top: 16px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 20px;
+    cursor: pointer;
+    border-left: 2px solid transparent;
+    transition: all 0.2s;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .nav-item:hover { color: var(--text); background: rgba(30,140,74,0.07); }
+  
+  .nav-item.active {
+    color: var(--accent);
+    border-left-color: var(--accent);
+    background: rgba(30,140,74,0.09);
+  }
+
+  .nav-item.done .nav-num {
+    background: var(--accent3);
+    color: #000;
+  }
+
+  .nav-num {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--border);
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  /* MAIN CONTENT */
+  .main {
+    flex: 1;
+    padding: 40px 48px;
+    max-width: 960px;
+  }
+
+  /* STEPS */
+  .step { display: none; animation: fadeIn 0.3s ease; }
+  .step.active { display: block; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  .step-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(79,156,249,0.1);
+    border: 1px solid rgba(79,156,249,0.25);
+    border-radius: 20px;
+    padding: 4px 14px 4px 8px;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent);
+    margin-bottom: 16px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .step-badge-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  h1.step-title {
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1.2;
+    margin-bottom: 10px;
+    background: linear-gradient(135deg, var(--text), var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .step-subtitle {
+    font-size: 15px;
+    color: #5a7a64;
+    margin-bottom: 32px;
+    line-height: 1.6;
+    font-weight: 300;
+  }
+
+  /* CARDS */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-title::before {
+    content: '';
+    width: 3px; height: 14px;
+    background: var(--accent);
+    border-radius: 2px;
+    display: block;
+  }
+
+  /* CODE BLOCK */
+  .code-block {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 16px 0;
+    position: relative;
+  }
+
+  .code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    background: rgba(255,255,255,0.03);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .code-lang {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .copy-btn {
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+    transition: all 0.2s;
+  }
+
+  .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .copy-btn.copied { border-color: var(--accent3); color: var(--accent3); }
+
+  pre {
+    padding: 20px;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.7;
+    color: #1a2e22;
+  }
+
+  pre::-webkit-scrollbar { height: 4px; }
+  pre::-webkit-scrollbar-track { background: transparent; }
+  pre::-webkit-scrollbar-thumb { background: var(--border); }
+
+  /* Syntax highlighting via span */
+  .kw { color: #166534; font-weight: 600; }
+  .fn { color: #1e5fa8; }
+  .st { color: #7c3a14; }
+  .cm { color: #8aaa94; font-style: italic; }
+  .nm { color: #9a3412; }
+  .dt { color: #dc2626; }
+  .pn { color: #1a2e22; }
+
+  /* EXPLAIN BOX */
+  .explain-box {
+    background: rgba(30,140,74,0.06);
+    border: 1px solid rgba(30,140,74,0.2);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin: 16px 0;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #374b3e;
+  }
+
+  .explain-box strong { color: var(--accent); font-weight: 600; }
+
+  /* ANALOGY BOX */
+  .analogy-box {
+    background: rgba(45,179,104,0.07);
+    border-left: 3px solid var(--accent2);
+    border-radius: 0 10px 10px 0;
+    padding: 16px 20px;
+    margin: 16px 0;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #374b3e;
+  }
+
+  .analogy-box .analogy-label {
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--accent2);
+    margin-bottom: 6px;
+    font-weight: 700;
+  }
+
+  /* WARNING / TIP BOXES */
+  .tip-box {
+    background: rgba(22,163,74,0.06);
+    border: 1px solid rgba(22,163,74,0.22);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin: 14px 0;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #374b3e;
+    display: flex;
+    gap: 10px;
+  }
+
+  .tip-box .tip-icon { font-size: 16px; flex-shrink: 0; }
+
+  .warn-box {
+    background: rgba(217,119,6,0.07);
+    border: 1px solid rgba(217,119,6,0.22);
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin: 14px 0;
+    font-size: 13px;
+    line-height: 1.6;
+    color: #374b3e;
+    display: flex;
+    gap: 10px;
+  }
+
+  /* TABLE */
+  .styled-table { width: 100%; border-collapse: collapse; font-size: 13px; margin: 16px 0; }
+  .styled-table th {
+    background: rgba(30,140,74,0.09);
+    color: var(--accent);
+    padding: 10px 14px;
+    text-align: left;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .styled-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .styled-table tr:last-child td { border-bottom: none; }
+  .styled-table tr:hover td { background: rgba(30,140,74,0.04); }
+
+  code.inline {
+    background: rgba(30,140,74,0.1);
+    border: 1px solid rgba(30,140,74,0.22);
+    color: #166534;
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+
+  /* CHECKLIST */
+  .checklist { list-style: none; margin: 12px 0; }
+  .checklist li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 7px 0;
+    font-size: 14px;
+    color: var(--text);
+    border-bottom: 1px solid rgba(0,0,0,0.05);
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+
+  .checklist li:last-child { border-bottom: none; }
+
+  .checklist li .check-box {
+    width: 18px; height: 18px;
+    border: 1.5px solid var(--border);
+    border-radius: 4px;
+    flex-shrink: 0;
+    margin-top: 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    transition: all 0.2s;
+  }
+
+  .checklist li.checked .check-box {
+    background: var(--accent3);
+    border-color: var(--accent3);
+    color: #000;
+  }
+
+  .checklist li.checked { color: #9ab8a4; text-decoration: line-through; }
+
+  /* TIER DIAGRAM */
+  .tier-diagram {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    margin: 20px 0;
+  }
+
+  .tier {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+  }
+
+  .tier-label {
+    width: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+
+  .tier-box {
+    flex: 1;
+    border-radius: 10px;
+    padding: 14px 20px;
+    margin: 4px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .tier-arrow {
+    width: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-size: 18px;
+  }
+
+  /* STEP NAV BUTTONS */
+  .step-nav {
+    display: flex;
+    gap: 12px;
+    margin-top: 40px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    font-family: 'Sora', sans-serif;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .btn-primary:hover { background: #17703b; transform: translateY(-1px); }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-done {
+    background: #16a34a;
+    color: #fff;
+  }
+
+  .btn-done:hover { background: #15803d; transform: translateY(-1px); }
+
+  /* FLOW CHART */
+  .flow { display: flex; align-items: center; gap: 0; flex-wrap: wrap; margin: 20px 0; }
+  .flow-node {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text);
+    text-align: center;
+  }
+
+  .flow-arrow {
+    color: var(--muted);
+    font-size: 18px;
+    padding: 0 8px;
+  }
+
+  /* ENDPOINT BADGE */
+  .method-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    letter-spacing: 1px;
+  }
+
+  .method-get { background: rgba(52,211,153,0.2); color: #34d399; }
+  .method-post { background: rgba(79,156,249,0.2); color: #4f9cf9; }
+  .method-put { background: rgba(245,158,11,0.2); color: #f59e0b; }
+  .method-delete { background: rgba(248,113,113,0.2); color: #f87171; }
+
+  /* FOLDER TREE */
+  .folder-tree {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 24px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 2;
+    color: #1a2e22;
+  }
+
+  .folder-tree .dir { color: #1e5fa8; font-weight: 600; }
+  .folder-tree .file { color: #166534; }
+  .folder-tree .comment { color: #8aaa94; }
+
+  /* LIVE DEMO AREA */
+  .demo-area {
+    background: var(--code-bg);
+    border: 1px solid rgba(30,140,74,0.3);
+    border-radius: 12px;
+    padding: 24px;
+    margin: 20px 0;
+  }
+
+  .demo-title {
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    font-weight: 700;
+  }
+
+  /* QUIZ */
+  .quiz-q { font-size: 15px; font-weight: 600; margin-bottom: 14px; color: var(--text); }
+  .quiz-option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.2s;
+    color: var(--muted);
+  }
+
+  .quiz-option:hover { border-color: var(--accent); color: var(--text); }
+  .quiz-option.correct { border-color: #16a34a; background: rgba(22,163,74,0.08); color: #15803d; }
+  .quiz-option.wrong { border-color: #dc2626; background: rgba(220,38,38,0.07); color: #dc2626; }
+
+  .quiz-result { font-size: 14px; margin-top: 10px; padding: 12px; border-radius: 8px; display: none; }
+
+  /* TAG CHIPS */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+  .chip {
+    background: rgba(0,0,0,0.04);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .chip.blue { background: rgba(30,95,168,0.08); border-color: rgba(30,95,168,0.25); color: #1e5fa8; }
+  .chip.purple { background: rgba(124,58,237,0.08); border-color: rgba(124,58,237,0.2); color: #7c3aed; }
+  .chip.green { background: rgba(30,140,74,0.1); border-color: rgba(30,140,74,0.25); color: var(--accent); }
+
+  /* OVERVIEW GRID */
+  .overview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 20px 0; }
+  .overview-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    transition: border-color 0.2s;
+  }
+  .overview-card:hover { border-color: var(--accent); background: rgba(30,140,74,0.03); }
+  .ov-icon { font-size: 24px; margin-bottom: 10px; }
+  .ov-title { font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+  .ov-desc { font-size: 13px; color: var(--muted); line-height: 1.5; }
+
+  /* SCROLLBAR GLOBAL */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: #f4faf6; }
+  ::-webkit-scrollbar-thumb { background: #c9e8d4; border-radius: 4px; }
+
+
+  /* ILLUSTRATIONS */
+  .illus-wrap {
+    width: 100%;
+    margin: 20px 0;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    background: #fff;
+  }
+  .illus-wrap svg { display: block; width: 100%; height: auto; }
+  @keyframes floatY { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+  @keyframes spin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+  @keyframes dashflow { to { stroke-dashoffset: -20; } }
+  .float-a { animation: floatY 3s ease-in-out infinite; }
+  .float-b { animation: floatY 3.5s ease-in-out infinite 0.5s; }
+  .float-c { animation: floatY 4s ease-in-out infinite 1s; }
+  .spin-slow { animation: spin 12s linear infinite; transform-origin: 50% 50%; }
+  .crud-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 20px 0; }
+  .crud-card { border-radius: 12px; padding: 16px 14px; text-align: center; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; border: 2px solid transparent; user-select: none; }
+  .crud-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
+  .crud-icon { font-size: 28px; margin-bottom: 8px; }
+  .crud-label { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+  .crud-desc { font-size: 11px; opacity: 0.75; line-height: 1.4; }
+  .crud-c { background: #edfbf3; color: #16a34a; }
+  .crud-r { background: #eff6ff; color: #2563eb; }
+  .crud-u { background: #fffbeb; color: #d97706; }
+  .crud-d { background: #fef2f2; color: #dc2626; }
+  .crud-detail { background: #f8fafb; border: 1px solid var(--border); border-radius: 10px; padding: 14px 18px; font-size: 13px; color: #374b3e; line-height: 1.6; margin-top: 4px; min-height: 56px; transition: all 0.2s; }
+
+  @media (max-width: 900px) {
+    .sidebar { display: none; }
+    .main { padding: 24px 20px; }
+    .overview-grid { grid-template-columns: 1fr; }
+    h1.step-title { font-size: 24px; }
+    .crud-grid { grid-template-columns: repeat(2,1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <span class="logo">// SPT</span>
+    <span class="header-title">Student Performance Tracker — Hands-On Session</span>
+    <div class="header-right">
+      <span class="progress-label" id="progressLabel">0 / 7</span>
+      <div class="progress-bar-wrap"><div id="globalProgress"></div></div>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- SIDEBAR NAV -->
+  <nav class="sidebar">
+    <div class="sidebar-section-title">Session Steps</div>
+
+    <div class="nav-item active" onclick="goTo(0)" id="nav-0">
+      <div class="nav-num">1</div>Project Overview
+    </div>
+    <div class="nav-item" onclick="goTo(1)" id="nav-1">
+      <div class="nav-num">2</div>Architecture
+    </div>
+    <div class="nav-item" onclick="goTo(2)" id="nav-2">
+      <div class="nav-num">3</div>Project Setup
+    </div>
+    <div class="nav-item" onclick="goTo(3)" id="nav-3">
+      <div class="nav-num">4</div>Backend — FastAPI
+    </div>
+    <div class="nav-item" onclick="goTo(4)" id="nav-4">
+      <div class="nav-num">5</div>API Endpoints
+    </div>
+    <div class="nav-item" onclick="goTo(5)" id="nav-5">
+      <div class="nav-num">6</div>Frontend — Streamlit
+    </div>
+    <div class="nav-item" onclick="goTo(6)" id="nav-6">
+      <div class="nav-num">7</div>Run &amp; Test
+    </div>
+
+    <div class="sidebar-section-title" style="margin-top:24px">Quick Ref</div>
+    <div class="nav-item" style="font-size:12px" onclick="goTo(7)" id="nav-7">
+      <div class="nav-num">★</div>Extensions &amp; Summary
+    </div>
+  </nav>
+
+  <main class="main">
+
+    <!-- ─── STEP 0: OVERVIEW ─── -->
+    <div class="step active" id="step-0">
+      <div class="step-badge"><div class="step-badge-dot"></div>Step 01</div>
+      <h1 class="step-title">Project Overview</h1>
+      <p class="step-subtitle">What are we building today? Let's understand the goal, tools, and tech stack before writing a single line of code.</p>
+
+      <!-- Hero Illustration -->
+      <div class="illus-wrap">
+        <svg viewBox="0 0 860 220" xmlns="http://www.w3.org/2000/svg" style="background:linear-gradient(135deg,#edfbf3 0%,#f0f9ff 100%)">
+          <!-- Background blobs -->
+          <ellipse cx="120" cy="110" rx="90" ry="70" fill="#d1fae5" opacity="0.5"/>
+          <ellipse cx="740" cy="110" rx="80" ry="60" fill="#dbeafe" opacity="0.4"/>
+          <ellipse cx="430" cy="200" rx="100" ry="40" fill="#fef3c7" opacity="0.35"/>
+
+          <!-- Browser window (Streamlit) -->
+          <g class="float-a">
+            <rect x="30" y="40" width="200" height="140" rx="10" fill="#fff" stroke="#c9e8d4" stroke-width="1.5"/>
+            <rect x="30" y="40" width="200" height="28" rx="10" fill="#1e8c4a"/>
+            <rect x="30" y="54" width="200" height="14" fill="#1e8c4a"/>
+            <circle cx="46" cy="54" r="5" fill="#ff6b6b"/>
+            <circle cx="62" cy="54" r="5" fill="#ffd93d"/>
+            <circle cx="78" cy="54" r="5" fill="#6bcb77"/>
+            <text x="130" y="57" text-anchor="middle" font-size="9" fill="#fff" font-family="monospace">localhost:8501</text>
+            <!-- form fields inside browser -->
+            <rect x="44" y="80" width="172" height="10" rx="3" fill="#e8f5e9"/>
+            <rect x="44" y="96" width="172" height="10" rx="3" fill="#e8f5e9"/>
+            <rect x="44" y="112" width="120" height="10" rx="3" fill="#e8f5e9"/>
+            <rect x="44" y="130" width="80" height="22" rx="5" fill="#1e8c4a"/>
+            <text x="84" y="145" text-anchor="middle" font-size="9" fill="#fff" font-family="monospace">Submit</text>
+            <!-- mini bar chart -->
+            <rect x="138" y="125" width="14" height="27" rx="2" fill="#bbf7d0"/>
+            <rect x="156" y="135" width="14" height="17" rx="2" fill="#6ee7b7"/>
+            <rect x="174" y="118" width="14" height="34" rx="2" fill="#34d399"/>
+            <text x="44" y="76" font-size="8" fill="#6b7c72" font-family="sans-serif">🎓 Student Tracker</text>
+          </g>
+          <text x="130" y="196" text-anchor="middle" font-size="11" fill="#1e8c4a" font-family="sans-serif" font-weight="700">Streamlit UI</text>
+
+          <!-- Animated HTTP arrows -->
+          <g>
+            <line x1="236" y1="105" x2="320" y2="105" stroke="#1e8c4a" stroke-width="2" stroke-dasharray="6,4">
+              <animate attributeName="stroke-dashoffset" from="0" to="-20" dur="1s" repeatCount="indefinite"/>
+            </line>
+            <polygon points="320,101 330,105 320,109" fill="#1e8c4a"/>
+            <text x="283" y="96" text-anchor="middle" font-size="8" fill="#1e8c4a" font-family="monospace">POST /students/</text>
+          </g>
+          <g>
+            <line x1="538" y1="118" x2="620" y2="118" stroke="#2563eb" stroke-width="2" stroke-dasharray="6,4">
+              <animate attributeName="stroke-dashoffset" from="-20" to="0" dur="1s" repeatCount="indefinite"/>
+            </line>
+            <polygon points="538,114 528,118 538,122" fill="#2563eb"/>
+            <text x="579" y="109" text-anchor="middle" font-size="8" fill="#2563eb" font-family="monospace">JSON response</text>
+          </g>
+
+          <!-- FastAPI server box -->
+          <g class="float-b">
+            <rect x="330" y="50" width="196" height="130" rx="10" fill="#fff" stroke="#c9e8d4" stroke-width="1.5"/>
+            <rect x="330" y="50" width="196" height="28" rx="10" fill="#7c3aed"/>
+            <rect x="330" y="64" width="196" height="14" fill="#7c3aed"/>
+            <text x="428" y="57" text-anchor="middle" font-size="9" fill="#fff" font-family="monospace">FastAPI :8000</text>
+            <!-- route pills -->
+            <rect x="344" y="88" width="55" height="14" rx="7" fill="#dcfce7"/>
+            <text x="371" y="98" text-anchor="middle" font-size="8" fill="#16a34a" font-family="monospace">GET</text>
+            <rect x="406" y="88" width="55" height="14" rx="7" fill="#dbeafe"/>
+            <text x="433" y="98" text-anchor="middle" font-size="8" fill="#2563eb" font-family="monospace">POST</text>
+            <rect x="344" y="108" width="55" height="14" rx="7" fill="#fef3c7"/>
+            <text x="371" y="118" text-anchor="middle" font-size="8" fill="#d97706" font-family="monospace">PUT</text>
+            <rect x="406" y="108" width="55" height="14" rx="7" fill="#fee2e2"/>
+            <text x="433" y="118" text-anchor="middle" font-size="8" fill="#dc2626" font-family="monospace">DELETE</text>
+            <!-- pydantic shield -->
+            <path d="M468 88 l12 0 l6 8 l-6 8 l-12 0 l-6 -8 Z" fill="#ede9fe" stroke="#7c3aed" stroke-width="1"/>
+            <text x="468" y="98" font-size="7" fill="#7c3aed" font-family="monospace">✓ valid</text>
+            <!-- SQLAlchemy indicator -->
+            <rect x="344" y="132" width="160" height="14" rx="4" fill="#f0fdf4" stroke="#bbf7d0" stroke-width="1"/>
+            <text x="424" y="142" text-anchor="middle" font-size="8" fill="#16a34a" font-family="monospace">SQLAlchemy ORM layer</text>
+          </g>
+          <text x="428" y="196" text-anchor="middle" font-size="11" fill="#7c3aed" font-family="sans-serif" font-weight="700">FastAPI Backend</text>
+
+          <!-- DB arrows -->
+          <g>
+            <line x1="530" y1="105" x2="618" y2="105" stroke="#d97706" stroke-width="2" stroke-dasharray="6,4">
+              <animate attributeName="stroke-dashoffset" from="0" to="-20" dur="1.2s" repeatCount="indefinite"/>
+            </line>
+            <polygon points="618,101 628,105 618,109" fill="#d97706"/>
+            <text x="574" y="97" text-anchor="middle" font-size="8" fill="#d97706" font-family="monospace">SQL query</text>
+          </g>
+
+          <!-- SQLite DB cylinder -->
+          <g class="float-c">
+            <ellipse cx="680" cy="65" rx="58" ry="16" fill="#fef3c7" stroke="#fcd34d" stroke-width="1.5"/>
+            <rect x="622" y="65" width="116" height="85" fill="#fff7ed" stroke="#fcd34d" stroke-width="1.5"/>
+            <ellipse cx="680" cy="150" rx="58" ry="16" fill="#fef3c7" stroke="#fcd34d" stroke-width="1.5"/>
+            <!-- rows inside db -->
+            <line x1="635" y1="90" x2="725" y2="90" stroke="#fde68a" stroke-width="1"/>
+            <line x1="635" y1="107" x2="725" y2="107" stroke="#fde68a" stroke-width="1"/>
+            <line x1="635" y1="124" x2="725" y2="124" stroke="#fde68a" stroke-width="1"/>
+            <text x="680" y="86" text-anchor="middle" font-size="7" fill="#92400e" font-family="monospace">id | name | marks</text>
+            <text x="680" y="103" text-anchor="middle" font-size="7" fill="#92400e" font-family="monospace">1  | Arjun | 91.5</text>
+            <text x="680" y="120" text-anchor="middle" font-size="7" fill="#92400e" font-family="monospace">2  | Priya | 85.0</text>
+            <text x="680" y="137" text-anchor="middle" font-size="7" fill="#92400e" font-family="monospace">3  | Ravi  | 78.5</text>
+          </g>
+          <text x="680" y="196" text-anchor="middle" font-size="11" fill="#d97706" font-family="sans-serif" font-weight="700">SQLite Database</text>
+        </svg>
+      </div>
+
+
+
+      <div class="card">
+        <div class="card-title">What is this project?</div>
+        <p style="font-size:14px;line-height:1.8;color:#94a3b8;">
+          The <strong style="color:var(--text)">Student Performance Tracker</strong> is a full-stack web application that lets institutions
+          <strong style="color:var(--accent)">store, manage, and analyse</strong> student academic data through a clean browser interface.
+          The frontend talks to the backend exclusively through <strong style="color:var(--accent)">REST API calls</strong> — exactly how real-world production apps work.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Objectives</div>
+        <ul class="checklist" id="obj-list">
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div>Store and manage student records in a structured database</li>
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div>Expose full CRUD operations through a RESTful API</li>
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div>Analyse performance with server-side Python logic</li>
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div>Visualise data through interactive charts and metrics</li>
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div>Demonstrate a real-world client-server architecture</li>
+        </ul>
+        <p style="font-size:12px;color:var(--muted);margin-top:8px;">Click each objective to track what you've explained ✓</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Tech Stack at a Glance</div>
+        <table class="styled-table">
+          <thead><tr><th>Layer</th><th>Technology</th><th>Purpose</th></tr></thead>
+          <tbody>
+            <tr><td>Frontend</td><td><code class="inline">Streamlit</code></td><td>Python-based interactive web UI</td></tr>
+            <tr><td>Backend</td><td><code class="inline">FastAPI</code></td><td>REST API with auto-generated Swagger docs</td></tr>
+            <tr><td>ORM</td><td><code class="inline">SQLAlchemy</code></td><td>Python objects mapped to SQL tables</td></tr>
+            <tr><td>Validation</td><td><code class="inline">Pydantic</code></td><td>Automatic request/response validation</td></tr>
+            <tr><td>Database</td><td><code class="inline">SQLite</code></td><td>Lightweight file-based relational database</td></tr>
+            <tr><td>Charts</td><td><code class="inline">Plotly</code></td><td>Interactive bar &amp; pie charts</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="analogy-box">
+        <div class="analogy-label">💡 Real-World Analogy</div>
+        Think of it like a <strong style="color:var(--accent2)">restaurant</strong>: the <strong>customer (Streamlit)</strong> places an order,
+        the <strong>waiter (FastAPI)</strong> takes it to the kitchen, and the <strong>kitchen (SQLite)</strong> prepares and stores the food.
+        The customer never enters the kitchen — they only interact through the waiter!
+      </div>
+
+      <div class="step-nav">
+        <button class="btn btn-primary" onclick="nextStep()">Next: Architecture →</button>
+      </div>
+    </div>
+
+    <!-- ─── STEP 1: ARCHITECTURE ─── -->
+    <div class="step" id="step-1">
+      <div class="step-badge"><div class="step-badge-dot"></div>Step 02</div>
+      <h1 class="step-title">System Architecture</h1>
+      <p class="step-subtitle">Before we code, let's visualise how the three tiers talk to each other. This is the blueprint of the application.</p>
+
+      <div class="card">
+        <div class="card-title">Three-Tier Architecture</div>
+
+        <div class="tier-diagram">
+          <div class="tier">
+            <div class="tier-label">TIER 1</div>
+            <div class="tier-box" style="background:rgba(79,156,249,0.1);border:1px solid rgba(79,156,249,0.3);">
+              <div>
+                <div style="font-weight:700;color:var(--accent);font-size:14px;">🖥️ Streamlit (Port 8501)</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:4px;">User interface — forms, tables, charts</div>
+              </div>
+              <code class="inline">Frontend</code>
+            </div>
+          </div>
+          <div class="tier">
+            <div class="tier-label" style="font-size:20px;color:var(--muted);">↕</div>
+            <div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;font-family:'JetBrains Mono',monospace;">HTTP Requests (POST / GET / PUT / DELETE)</div>
+          </div>
+          <div class="tier">
+            <div class="tier-label">TIER 2</div>
+            <div class="tier-box" style="background:rgba(167,139,250,0.1);border:1px solid rgba(167,139,250,0.3);">
+              <div>
+                <div style="font-weight:700;color:var(--accent2);font-size:14px;">⚡ FastAPI (Port 8000)</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:4px;">Business logic, validation, analytics</div>
+              </div>
+              <code class="inline" style="background:rgba(167,139,250,0.15);border-color:rgba(167,139,250,0.3);color:var(--accent2);">Backend</code>
+            </div>
+          </div>
+          <div class="tier">
+            <div class="tier-label" style="font-size:20px;color:var(--muted);">↕</div>
+            <div style="flex:1;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;font-family:'JetBrains Mono',monospace;">SQLAlchemy ORM queries</div>
+          </div>
+          <div class="tier">
+            <div class="tier-label">TIER 3</div>
+            <div class="tier-box" style="background:rgba(52,211,153,0.1);border:1px solid rgba(52,211,153,0.3);">
+              <div>
+                <div style="font-weight:700;color:var(--accent3);font-size:14px;">🗄️ SQLite (students.db)</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:4px;">Persistent storage — student records</div>
+              </div>
+              <code class="inline" style="background:rgba(52,211,153,0.15);border-color:rgba(52,211,153,0.3);color:var(--accent3);">Database</code>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Data Flow — Step by Step</div>
+        <ol style="list-style:none;counter-reset:flow">
+          <style>.flow-step{counter-increment:flow;display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px;color:#374b3e;align-items:flex-start}.flow-step::before{content:counter(flow);width:24px;height:24px;background:var(--accent);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;font-family:'JetBrains Mono',monospace;flex-shrink:0;margin-top:1px}</style>
+          <li class="flow-step">User fills a form in Streamlit and clicks <strong style="color:var(--text)">Submit</strong></li>
+          <li class="flow-step">Streamlit sends an HTTP request (POST/GET/PUT/DELETE) to <strong style="color:var(--accent2)">FastAPI</strong></li>
+          <li class="flow-step">FastAPI validates the payload using <strong style="color:var(--accent)">Pydantic schemas</strong></li>
+          <li class="flow-step">FastAPI executes the DB operation via <strong style="color:var(--accent)">SQLAlchemy ORM</strong></li>
+          <li class="flow-step">SQLite returns the result; FastAPI sends a <strong style="color:var(--accent3)">JSON response</strong></li>
+          <li class="flow-step" style="border-bottom:none">Streamlit renders the response — updated table, chart, or metric</li>
+        </ol>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Folder Structure</div>
+        <div class="folder-tree">
+          <span class="dir">student-tracker/</span><br>
+          ├── <span class="dir">backend/</span><br>
+          │&nbsp;&nbsp; ├── <span class="file">main.py</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">← FastAPI app &amp; routes</span><br>
+          │&nbsp;&nbsp; ├── <span class="file">models.py</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">← SQLAlchemy table models</span><br>
+          │&nbsp;&nbsp; ├── <span class="file">schemas.py</span>&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">← Pydantic validation schemas</span><br>
+          │&nbsp;&nbsp; ├── <span class="file">database.py</span>&nbsp;&nbsp;&nbsp;<span class="comment">← DB engine &amp; session setup</span><br>
+          │&nbsp;&nbsp; └── <span class="file">crud.py</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">← Create / Read / Update / Delete</span><br>
+          ├── <span class="dir">frontend/</span><br>
+          │&nbsp;&nbsp; └── <span class="file">app.py</span>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="comment">← Streamlit UI</span><br>
+          └── <span class="file">requirements.txt</span>
+        </div>
+      </div>
+
+      <div class="tip-box">
+        <span class="tip-icon">💡</span>
+        <span>Key insight: <strong style="color:var(--text)">The frontend has zero direct database access.</strong> Everything goes through the API. This is how Netflix, Instagram, and every real production app works!</span>
+      </div>
+
+      <div class="step-nav">
+        <button class="btn btn-secondary" onclick="prevStep()">← Back</button>
+        <button class="btn btn-primary" onclick="nextStep()">Next: Project Setup →</button>
+      </div>
+    </div>
+
+    <!-- ─── STEP 2: SETUP ─── -->
+    <div class="step" id="step-2">
+      <div class="step-badge"><div class="step-badge-dot"></div>Step 03</div>
+      <h1 class="step-title">Project Setup</h1>
+      <p class="step-subtitle">Let's create the folder structure and install all the dependencies needed to run the project.</p>
+
+      <div class="card">
+        <div class="card-title">Prerequisites Check</div>
+        <ul class="checklist">
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div><span>Python 3.9 or above is installed — run <code class="inline">python --version</code></span></li>
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div><span>pip is available — run <code class="inline">pip --version</code></span></li>
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div><span>A terminal / command prompt is open</span></li>
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div><span>A code editor (VS Code recommended) is ready</span></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Step 1 — Create Folder Structure</div>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre><span class="cm"># Create the project directory</span>
+mkdir student-tracker
+cd student-tracker
+
+<span class="cm"># Create backend and frontend folders</span>
+mkdir backend frontend
+
+<span class="cm"># Create all the backend files (empty for now)</span>
+<span class="kw">touch</span> backend/main.py backend/models.py backend/schemas.py
+<span class="kw">touch</span> backend/database.py backend/crud.py
+<span class="kw">touch</span> frontend/app.py requirements.txt</pre>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Step 2 — Install All Dependencies</div>
+        <div class="explain-box">
+          <strong>What we're installing:</strong><br><br>
+          <code class="inline">fastapi</code> — the API framework &nbsp;|&nbsp;
+          <code class="inline">uvicorn</code> — the ASGI server that runs FastAPI &nbsp;|&nbsp;
+          <code class="inline">sqlalchemy</code> — ORM for database &nbsp;|&nbsp;
+          <code class="inline">streamlit</code> — the frontend &nbsp;|&nbsp;
+          <code class="inline">requests</code> — so Streamlit can call our API &nbsp;|&nbsp;
+          <code class="inline">plotly</code> — charts
+        </div>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">bash</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre>pip install fastapi uvicorn sqlalchemy streamlit requests pandas plotly</pre>
+        </div>
+
+        <div class="tip-box">
+          <span class="tip-icon">📝</span>
+          <span>Save dependencies for others: add all package names to <code class="inline">requirements.txt</code> so anyone can run <code class="inline">pip install -r requirements.txt</code></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">requirements.txt Content</div>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">txt</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre>fastapi
+uvicorn
+sqlalchemy
+pydantic
+streamlit
+requests
+pandas
+plotly</pre>
+        </div>
+      </div>
+
+      <div class="step-nav">
+        <button class="btn btn-secondary" onclick="prevStep()">← Back</button>
+        <button class="btn btn-primary" onclick="nextStep()">Next: Backend Code →</button>
+      </div>
+    </div>
+
+    <!-- ─── STEP 3: BACKEND ─── -->
+    <div class="step" id="step-3">
+      <div class="step-badge"><div class="step-badge-dot"></div>Step 04</div>
+      <h1 class="step-title">Backend — FastAPI</h1>
+      <p class="step-subtitle">We'll build the backend file by file, explaining every concept as we go. This is the brain of the application.</p>
+
+      <div class="card">
+        <div class="card-title">📄 database.py — Engine &amp; Session</div>
+        <div class="explain-box">
+          <strong>Purpose:</strong> This file sets up the connection to SQLite and provides a session factory. Think of a session as a conversation between your app and the database — you open it, do stuff, then close it.
+        </div>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">python — backend/database.py</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre><span class="kw">from</span> sqlalchemy <span class="kw">import</span> create_engine
+<span class="kw">from</span> sqlalchemy.ext.declarative <span class="kw">import</span> declarative_base
+<span class="kw">from</span> sqlalchemy.orm <span class="kw">import</span> sessionmaker
+
+<span class="cm"># SQLite database file path</span>
+SQLALCHEMY_DATABASE_URL = <span class="st">"sqlite:///./students.db"</span>
+
+<span class="cm"># Create the database engine</span>
+engine = create_engine(
+    SQLALCHEMY_DATABASE_URL,
+    connect_args={<span class="st">"check_same_thread"</span>: <span class="kw">False</span>}  <span class="cm"># needed for SQLite</span>
+)
+
+<span class="cm"># Session factory — used to interact with the DB</span>
+SessionLocal = sessionmaker(autocommit=<span class="kw">False</span>, autoflush=<span class="kw">False</span>, bind=engine)
+
+<span class="cm"># Base class for all models</span>
+Base = declarative_base()</pre>
+        </div>
+        <div class="analogy-box">
+          <div class="analogy-label">💡 Analogy</div>
+          <code class="inline">engine</code> = the road connecting your app to the database.<br>
+          <code class="inline">SessionLocal</code> = a car that drives on that road, carrying your SQL queries back and forth.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📄 models.py — Database Table</div>
+        <div class="explain-box">
+          <strong>Purpose:</strong> SQLAlchemy <strong>models</strong> define how your data is stored. Each Python class = one database table. Each attribute = one column.
+        </div>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">python — backend/models.py</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre><span class="kw">from</span> sqlalchemy <span class="kw">import</span> Column, Integer, String, Float
+<span class="kw">from</span> .database <span class="kw">import</span> Base
+
+<span class="kw">class</span> <span class="fn">Student</span>(Base):
+    __tablename__ = <span class="st">"students"</span>
+
+    id      = Column(Integer, primary_key=<span class="kw">True</span>, index=<span class="kw">True</span>)
+    name    = Column(String, nullable=<span class="kw">False</span>)
+    age     = Column(Integer)
+    subject = Column(String)
+    marks   = Column(Float)
+    grade   = Column(String)
+    email   = Column(String, unique=<span class="kw">True</span>)</pre>
+        </div>
+        <table class="styled-table">
+          <thead><tr><th>Column</th><th>Type</th><th>Constraint</th></tr></thead>
+          <tbody>
+            <tr><td><code class="inline">id</code></td><td>INTEGER</td><td>PRIMARY KEY, auto-increment</td></tr>
+            <tr><td><code class="inline">name</code></td><td>VARCHAR</td><td>NOT NULL</td></tr>
+            <tr><td><code class="inline">email</code></td><td>VARCHAR</td><td>UNIQUE</td></tr>
+            <tr><td><code class="inline">marks</code></td><td>FLOAT</td><td>—</td></tr>
+            <tr><td><code class="inline">grade</code></td><td>VARCHAR</td><td>A / B / C / D / F</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📄 schemas.py — Pydantic Validation</div>
+        <div class="explain-box">
+          <strong>Purpose:</strong> Pydantic schemas define the <strong>shape of data</strong> that enters and leaves your API. FastAPI uses these to auto-validate every request and generate the Swagger docs automatically.
+        </div>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">python — backend/schemas.py</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre><span class="kw">from</span> pydantic <span class="kw">import</span> BaseModel
+<span class="kw">from</span> typing <span class="kw">import</span> Optional
+
+<span class="kw">class</span> <span class="fn">StudentCreate</span>(BaseModel):
+    name:    str
+    age:     int
+    subject: str
+    marks:   float
+    grade:   str
+    email:   str
+
+<span class="kw">class</span> <span class="fn">StudentResponse</span>(<span class="fn">StudentCreate</span>):
+    id: int
+
+    <span class="kw">class</span> <span class="fn">Config</span>:
+        orm_mode = <span class="kw">True</span>  <span class="cm"># allows reading from SQLAlchemy objects</span>
+
+<span class="kw">class</span> <span class="fn">StudentUpdate</span>(BaseModel):
+    marks: Optional[float] = <span class="kw">None</span>
+    grade: Optional[str]  = <span class="kw">None</span></pre>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📄 crud.py — Database Operations</div>
+        <div class="explain-box">
+          <strong>Purpose:</strong> All actual database read/write logic lives here. Keeping it separate from the routes makes the code clean and reusable.
+        </div>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">python — backend/crud.py</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre><span class="kw">from</span> sqlalchemy.orm <span class="kw">import</span> Session
+<span class="kw">from</span> . <span class="kw">import</span> models, schemas
+
+<span class="kw">def</span> <span class="fn">create_student</span>(db: Session, student: schemas.StudentCreate):
+    db_student = models.Student(**student.dict())
+    db.add(db_student)
+    db.commit()
+    db.refresh(db_student)
+    <span class="kw">return</span> db_student
+
+<span class="kw">def</span> <span class="fn">get_students</span>(db: Session):
+    <span class="kw">return</span> db.query(models.Student).all()
+
+<span class="kw">def</span> <span class="fn">get_student</span>(db: Session, student_id: int):
+    <span class="kw">return</span> db.query(models.Student).filter(
+        models.Student.id == student_id
+    ).first()
+
+<span class="kw">def</span> <span class="fn">update_student</span>(db: Session, student_id: int, update: schemas.StudentUpdate):
+    student = <span class="fn">get_student</span>(db, student_id)
+    <span class="kw">if</span> update.marks <span class="kw">is not None</span>: student.marks = update.marks
+    <span class="kw">if</span> update.grade <span class="kw">is not None</span>: student.grade = update.grade
+    db.commit()
+    db.refresh(student)
+    <span class="kw">return</span> student
+
+<span class="kw">def</span> <span class="fn">delete_student</span>(db: Session, student_id: int):
+    student = <span class="fn">get_student</span>(db, student_id)
+    db.delete(student)
+    db.commit()
+    <span class="kw">return</span> {<span class="st">"message"</span>: <span class="st">"Student deleted"</span>}</pre>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">📄 main.py — FastAPI App &amp; Routes</div>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">python — backend/main.py</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre><span class="kw">from</span> fastapi <span class="kw">import</span> FastAPI, Depends, HTTPException
+<span class="kw">from</span> sqlalchemy.orm <span class="kw">import</span> Session
+<span class="kw">from</span> . <span class="kw">import</span> crud, models, schemas
+<span class="kw">from</span> .database <span class="kw">import</span> SessionLocal, engine
+
+models.Base.metadata.create_all(bind=engine)  <span class="cm"># creates DB tables</span>
+
+app = FastAPI(title=<span class="st">"Student Performance Tracker"</span>)
+
+<span class="kw">def</span> <span class="fn">get_db</span>():
+    db = SessionLocal()
+    <span class="kw">try</span>:
+        <span class="kw">yield</span> db
+    <span class="kw">finally</span>:
+        db.close()
+
+<span class="cm"># ── CREATE ──────────────────────────────────────────</span>
+@app.post(<span class="st">"/students/"</span>, response_model=schemas.StudentResponse, status_code=<span class="nm">201</span>)
+<span class="kw">def</span> <span class="fn">create</span>(student: schemas.StudentCreate, db: Session = Depends(get_db)):
+    <span class="kw">return</span> crud.create_student(db, student)
+
+<span class="cm"># ── READ ALL ─────────────────────────────────────────</span>
+@app.get(<span class="st">"/students/"</span>, response_model=list[schemas.StudentResponse])
+<span class="kw">def</span> <span class="fn">read_all</span>(db: Session = Depends(get_db)):
+    <span class="kw">return</span> crud.get_students(db)
+
+<span class="cm"># ── READ ONE ─────────────────────────────────────────</span>
+@app.get(<span class="st">"/students/{student_id}"</span>, response_model=schemas.StudentResponse)
+<span class="kw">def</span> <span class="fn">read_one</span>(student_id: int, db: Session = Depends(get_db)):
+    s = crud.get_student(db, student_id)
+    <span class="kw">if not</span> s: <span class="kw">raise</span> HTTPException(status_code=<span class="nm">404</span>, detail=<span class="st">"Not found"</span>)
+    <span class="kw">return</span> s
+
+<span class="cm"># ── UPDATE ───────────────────────────────────────────</span>
+@app.put(<span class="st">"/students/{student_id}"</span>, response_model=schemas.StudentResponse)
+<span class="kw">def</span> <span class="fn">update</span>(student_id: int, update: schemas.StudentUpdate, db: Session = Depends(get_db)):
+    <span class="kw">return</span> crud.update_student(db, student_id, update)
+
+<span class="cm"># ── DELETE ───────────────────────────────────────────</span>
+@app.delete(<span class="st">"/students/{student_id}"</span>)
+<span class="kw">def</span> <span class="fn">delete</span>(student_id: int, db: Session = Depends(get_db)):
+    <span class="kw">return</span> crud.delete_student(db, student_id)
+
+<span class="cm"># ── ANALYTICS ────────────────────────────────────────</span>
+@app.get(<span class="st">"/analytics/"</span>)
+<span class="kw">def</span> <span class="fn">analytics</span>(db: Session = Depends(get_db)):
+    students = crud.get_students(db)
+    <span class="kw">if not</span> students: <span class="kw">return</span> {}
+    marks = [s.marks <span class="kw">for</span> s <span class="kw">in</span> students]
+    <span class="kw">return</span> {
+        <span class="st">"total"</span>:   len(students),
+        <span class="st">"average"</span>: round(sum(marks) / len(marks), <span class="nm">2</span>),
+        <span class="st">"highest"</span>: max(marks),
+        <span class="st">"lowest"</span>:  min(marks),
+        <span class="st">"grades"</span>:  {g: sum(<span class="nm">1</span> <span class="kw">for</span> s <span class="kw">in</span> students <span class="kw">if</span> s.grade == g)
+                    <span class="kw">for</span> g <span class="kw">in</span> set(s.grade <span class="kw">for</span> s <span class="kw">in</span> students)}
+    }</pre>
+        </div>
+      </div>
+
+      <div class="step-nav">
+        <button class="btn btn-secondary" onclick="prevStep()">← Back</button>
+        <button class="btn btn-primary" onclick="nextStep()">Next: API Endpoints →</button>
+      </div>
+    </div>
+
+    <!-- ─── STEP 4: API ENDPOINTS ─── -->
+    <div class="step" id="step-4">
+      <div class="step-badge"><div class="step-badge-dot"></div>Step 05</div>
+      <h1 class="step-title">API Endpoints</h1>
+      <p class="step-subtitle">Let's walk through every endpoint, what it does, and test it live in the Swagger UI.</p>
+
+      <div class="card">
+        <div class="card-title">All Endpoints at a Glance</div>
+        <table class="styled-table">
+          <thead><tr><th>Method</th><th>Endpoint</th><th>Operation</th><th>Description</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="method-badge method-post">POST</span></td>
+              <td><code class="inline">/students/</code></td><td>Create</td><td>Add a new student record</td>
+            </tr>
+            <tr>
+              <td><span class="method-badge method-get">GET</span></td>
+              <td><code class="inline">/students/</code></td><td>Read all</td><td>Fetch all student records</td>
+            </tr>
+            <tr>
+              <td><span class="method-badge method-get">GET</span></td>
+              <td><code class="inline">/students/{id}</code></td><td>Read one</td><td>Fetch a single student by ID</td>
+            </tr>
+            <tr>
+              <td><span class="method-badge method-put">PUT</span></td>
+              <td><code class="inline">/students/{id}</code></td><td>Update</td><td>Update marks, grade or subject</td>
+            </tr>
+            <tr>
+              <td><span class="method-badge method-delete">DELETE</span></td>
+              <td><code class="inline">/students/{id}</code></td><td>Delete</td><td>Remove a student record</td>
+            </tr>
+            <tr>
+              <td><span class="method-badge method-get">GET</span></td>
+              <td><code class="inline">/analytics/</code></td><td>Analytics</td><td>Average, highest, lowest, grade distribution</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Sample POST Request &amp; Response</div>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">json — POST /students/ (Request Body)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre>{
+  <span class="st">"name"</span>:    <span class="st">"Arjun"</span>,
+  <span class="st">"age"</span>:     <span class="nm">20</span>,
+  <span class="st">"subject"</span>: <span class="st">"Math"</span>,
+  <span class="st">"marks"</span>:   <span class="nm">91.5</span>,
+  <span class="st">"grade"</span>:   <span class="st">"A"</span>,
+  <span class="st">"email"</span>:   <span class="st">"arjun@email.com"</span>
+}</pre>
+        </div>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">json — 201 Created (Response)</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre>{
+  <span class="st">"id"</span>:      <span class="nm">1</span>,
+  <span class="st">"name"</span>:    <span class="st">"Arjun"</span>,
+  <span class="st">"age"</span>:     <span class="nm">20</span>,
+  <span class="st">"subject"</span>: <span class="st">"Math"</span>,
+  <span class="st">"marks"</span>:   <span class="nm">91.5</span>,
+  <span class="st">"grade"</span>:   <span class="st">"A"</span>,
+  <span class="st">"email"</span>:   <span class="st">"arjun@email.com"</span>
+}</pre>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🔍 Testing via Swagger UI</div>
+        <div class="explain-box">
+          FastAPI automatically generates interactive API docs. Once your backend is running, visit:<br><br>
+          <strong style="color:var(--accent)">http://localhost:8000/docs</strong><br><br>
+          You can test every endpoint directly in the browser — no Postman or cURL needed!
+        </div>
+        <ul class="checklist">
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div>Run the backend first (see Step 7)</li>
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div>Open http://localhost:8000/docs in browser</li>
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div>Click POST /students/ → "Try it out" → paste sample JSON → Execute</li>
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div>Call GET /students/ to verify the record was saved</li>
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div>Test PUT with student id=1 to change marks</li>
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div>Call GET /analytics/ to see computed stats</li>
+        </ul>
+      </div>
+
+      <div class="analogy-box">
+        <div class="analogy-label">💡 HTTP Methods Explained</div>
+        <strong>GET</strong> = Read (like asking a question) &nbsp;|&nbsp;
+        <strong>POST</strong> = Create (like submitting a form) &nbsp;|&nbsp;
+        <strong>PUT</strong> = Update (like editing a record) &nbsp;|&nbsp;
+        <strong>DELETE</strong> = Remove (like deleting a row)
+      </div>
+
+      <div class="step-nav">
+        <button class="btn btn-secondary" onclick="prevStep()">← Back</button>
+        <button class="btn btn-primary" onclick="nextStep()">Next: Frontend →</button>
+      </div>
+    </div>
+
+    <!-- ─── STEP 5: FRONTEND ─── -->
+    <div class="step" id="step-5">
+      <div class="step-badge"><div class="step-badge-dot"></div>Step 06</div>
+      <h1 class="step-title">Frontend — Streamlit</h1>
+      <p class="step-subtitle">Now we build the browser interface. Streamlit lets us write a beautiful UI in pure Python — no HTML or CSS required.</p>
+
+      <div class="card">
+        <div class="card-title">Complete frontend/app.py</div>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">python — frontend/app.py</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre><span class="kw">import</span> streamlit <span class="kw">as</span> st
+<span class="kw">import</span> requests
+<span class="kw">import</span> pandas <span class="kw">as</span> pd
+<span class="kw">import</span> plotly.express <span class="kw">as</span> px
+
+API = <span class="st">"http://localhost:8000"</span>
+
+st.title(<span class="st">"🎓 Student Performance Tracker"</span>)
+menu = st.sidebar.selectbox(<span class="st">"Menu"</span>, [
+    <span class="st">"Add Student"</span>, <span class="st">"View Students"</span>,
+    <span class="st">"Analytics"</span>, <span class="st">"Update / Delete"</span>
+])
+
+<span class="cm"># ─── ADD STUDENT ────────────────────────────────────</span>
+<span class="kw">if</span> menu == <span class="st">"Add Student"</span>:
+    st.header(<span class="st">"Add New Student"</span>)
+    <span class="kw">with</span> st.form(<span class="st">"add_form"</span>):
+        name    = st.text_input(<span class="st">"Name"</span>)
+        age     = st.number_input(<span class="st">"Age"</span>, min_value=<span class="nm">1</span>)
+        subject = st.text_input(<span class="st">"Subject"</span>)
+        marks   = st.number_input(<span class="st">"Marks"</span>, min_value=<span class="nm">0.0</span>, max_value=<span class="nm">100.0</span>)
+        grade   = st.selectbox(<span class="st">"Grade"</span>, [<span class="st">"A"</span>, <span class="st">"B"</span>, <span class="st">"C"</span>, <span class="st">"D"</span>, <span class="st">"F"</span>])
+        email   = st.text_input(<span class="st">"Email"</span>)
+        submit  = st.form_submit_button(<span class="st">"Add Student"</span>)
+
+    <span class="kw">if</span> submit:
+        res = requests.post(<span class="st">f"{API}/students/"</span>, json={
+            <span class="st">"name"</span>: name, <span class="st">"age"</span>: age, <span class="st">"subject"</span>: subject,
+            <span class="st">"marks"</span>: marks, <span class="st">"grade"</span>: grade, <span class="st">"email"</span>: email
+        })
+        <span class="kw">if</span> res.status_code == <span class="nm">201</span>:
+            st.success(<span class="st">f"✅ Student '{name}' added!"</span>)
+        <span class="kw">else</span>:
+            st.error(<span class="st">f"❌ Error: {res.json()}"</span>)
+
+<span class="cm"># ─── VIEW ALL ───────────────────────────────────────</span>
+<span class="kw">elif</span> menu == <span class="st">"View Students"</span>:
+    st.header(<span class="st">"All Students"</span>)
+    res = requests.get(<span class="st">f"{API}/students/"</span>)
+    students = res.json()
+    <span class="kw">if</span> students:
+        df = pd.DataFrame(students)
+        st.dataframe(df, use_container_width=<span class="kw">True</span>)
+        st.caption(<span class="st">f"Total records: {len(students)}"</span>)
+    <span class="kw">else</span>:
+        st.info(<span class="st">"No students found. Add some first!"</span>)
+
+<span class="cm"># ─── ANALYTICS ──────────────────────────────────────</span>
+<span class="kw">elif</span> menu == <span class="st">"Analytics"</span>:
+    st.header(<span class="st">"📊 Analytics Dashboard"</span>)
+    stats = requests.get(<span class="st">f"{API}/analytics/"</span>).json()
+    students = requests.get(<span class="st">f"{API}/students/"</span>).json()
+
+    col1, col2, col3, col4 = st.columns(<span class="nm">4</span>)
+    col1.metric(<span class="st">"Total Students"</span>, stats.get(<span class="st">"total"</span>, <span class="nm">0</span>))
+    col2.metric(<span class="st">"Average Marks"</span>,  stats.get(<span class="st">"average"</span>, <span class="nm">0</span>))
+    col3.metric(<span class="st">"Highest Marks"</span>,  stats.get(<span class="st">"highest"</span>, <span class="nm">0</span>))
+    col4.metric(<span class="st">"Lowest Marks"</span>,   stats.get(<span class="st">"lowest"</span>, <span class="nm">0</span>))
+
+    <span class="kw">if</span> students:
+        df = pd.DataFrame(students)
+        st.plotly_chart(px.bar(df, x=<span class="st">"name"</span>, y=<span class="st">"marks"</span>, color=<span class="st">"grade"</span>,
+                               title=<span class="st">"Marks by Student"</span>))
+        grade_counts = df[<span class="st">"grade"</span>].value_counts().reset_index()
+        st.plotly_chart(px.pie(grade_counts, values=<span class="st">"count"</span>, names=<span class="st">"grade"</span>,
+                               title=<span class="st">"Grade Distribution"</span>))
+
+<span class="cm"># ─── UPDATE / DELETE ────────────────────────────────</span>
+<span class="kw">elif</span> menu == <span class="st">"Update / Delete"</span>:
+    st.header(<span class="st">"Update or Delete a Student"</span>)
+    students = requests.get(<span class="st">f"{API}/students/"</span>).json()
+    <span class="kw">if</span> students:
+        names = {s[<span class="st">"id"</span>]: s[<span class="st">"name"</span>] <span class="kw">for</span> s <span class="kw">in</span> students}
+        sid = st.selectbox(<span class="st">"Select Student"</span>, list(names.keys()),
+                           format_func=<span class="kw">lambda</span> x: names[x])
+        action = st.radio(<span class="st">"Action"</span>, [<span class="st">"Update"</span>, <span class="st">"Delete"</span>])
+
+        <span class="kw">if</span> action == <span class="st">"Update"</span>:
+            new_marks = st.number_input(<span class="st">"New Marks"</span>, <span class="nm">0.0</span>, <span class="nm">100.0</span>)
+            new_grade = st.selectbox(<span class="st">"New Grade"</span>, [<span class="st">"A"</span>,<span class="st">"B"</span>,<span class="st">"C"</span>,<span class="st">"D"</span>,<span class="st">"F"</span>])
+            <span class="kw">if</span> st.button(<span class="st">"Update"</span>):
+                requests.put(<span class="st">f"{API}/students/{sid}"</span>,
+                             json={<span class="st">"marks"</span>: new_marks, <span class="st">"grade"</span>: new_grade})
+                st.success(<span class="st">"Updated!"</span>)
+
+        <span class="kw">elif</span> action == <span class="st">"Delete"</span>:
+            <span class="kw">if</span> st.button(<span class="st">"⚠️ Confirm Delete"</span>):
+                requests.delete(<span class="st">f"{API}/students/{sid}"</span>)
+                st.success(<span class="st">"Deleted!"</span>)</pre>
+        </div>
+      </div>
+
+      <div class="tip-box">
+        <span class="tip-icon">🎯</span>
+        <span><strong>Teaching point:</strong> Point out that every <code class="inline">requests.get/post/put/delete</code> call in the frontend directly maps to one of our FastAPI endpoints. That's the client-server contract!</span>
+      </div>
+
+      <div class="step-nav">
+        <button class="btn btn-secondary" onclick="prevStep()">← Back</button>
+        <button class="btn btn-primary" onclick="nextStep()">Next: Run &amp; Test →</button>
+      </div>
+    </div>
+
+    <!-- ─── STEP 6: RUN & TEST ─── -->
+    <div class="step" id="step-6">
+      <div class="step-badge"><div class="step-badge-dot"></div>Step 07</div>
+      <h1 class="step-title">Run &amp; Test the App</h1>
+      <p class="step-subtitle">Both servers must be running simultaneously. Open two terminal windows and follow the steps below.</p>
+
+      <div class="card">
+        <div class="card-title">Terminal 1 — Start Backend</div>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">bash — Terminal 1</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre>cd backend
+uvicorn main:app --reload</pre>
+        </div>
+        <div class="tip-box">
+          <span class="tip-icon">✅</span>
+          <span>You should see: <code class="inline">Uvicorn running on http://127.0.0.1:8000</code> — the <code class="inline">--reload</code> flag auto-restarts on code changes.</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Terminal 2 — Start Frontend</div>
+        <div class="code-block">
+          <div class="code-header"><span class="code-lang">bash — Terminal 2</span><button class="copy-btn" onclick="copyCode(this)">Copy</button></div>
+          <pre>cd frontend
+streamlit run app.py</pre>
+        </div>
+        <div class="tip-box">
+          <span class="tip-icon">✅</span>
+          <span>Browser opens automatically at <code class="inline">http://localhost:8501</code></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Access URLs</div>
+        <table class="styled-table">
+          <thead><tr><th>Interface</th><th>URL</th></tr></thead>
+          <tbody>
+            <tr><td>🎓 Streamlit UI</td><td><code class="inline">http://localhost:8501</code></td></tr>
+            <tr><td>⚡ FastAPI Swagger Docs</td><td><code class="inline">http://localhost:8000/docs</code></td></tr>
+            <tr><td>📄 FastAPI ReDoc</td><td><code class="inline">http://localhost:8000/redoc</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="card-title">✅ Demo Walkthrough Checklist</div>
+        <ul class="checklist">
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div>Open Swagger UI — show auto-generated docs</li>
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div>POST — add 3–4 sample students via Swagger</li>
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div>GET /students/ — verify all records returned as JSON</li>
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div>GET /analytics/ — show computed stats</li>
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div>Open Streamlit UI — show the full interface</li>
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div>Add a student via the form in Streamlit</li>
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div>View All Students — show the dataframe table</li>
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div>Analytics tab — show bar chart and pie chart</li>
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div>Update a student's marks and verify change</li>
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div>Delete a student — confirm it disappears from list</li>
+        </ul>
+      </div>
+
+      <div class="warn-box">
+        <span class="tip-icon">⚠️</span>
+        <span><strong>Common Issue:</strong> If Streamlit shows "Connection refused" — make sure the FastAPI backend is running in Terminal 1 first! Both servers must be active simultaneously.</span>
+      </div>
+
+      <div class="step-nav">
+        <button class="btn btn-secondary" onclick="prevStep()">← Back</button>
+        <button class="btn btn-done" onclick="nextStep()">🎉 Finish &amp; Summary →</button>
+      </div>
+    </div>
+
+    <!-- ─── STEP 7: SUMMARY ─── -->
+    <div class="step" id="step-7">
+      <div class="step-badge"><div class="step-badge-dot"></div>Session Complete ✓</div>
+      <h1 class="step-title">Summary &amp; Extensions</h1>
+      <p class="step-subtitle">Congratulations! You've built a complete full-stack data application. Let's recap what was learned and explore where to go next.</p>
+
+      <div class="card">
+        <div class="card-title">Learning Outcomes</div>
+        <div class="overview-grid">
+          <div class="overview-card">
+            <div class="ov-icon">⚡</div>
+            <div class="ov-title">FastAPI</div>
+            <div class="ov-desc">Design and implement a RESTful API with automatic Swagger documentation and Pydantic validation</div>
+          </div>
+          <div class="overview-card">
+            <div class="ov-icon">🗄️</div>
+            <div class="ov-title">SQLAlchemy ORM</div>
+            <div class="ov-desc">Define database models as Python classes and perform all CRUD operations without writing raw SQL</div>
+          </div>
+          <div class="overview-card">
+            <div class="ov-icon">🎓</div>
+            <div class="ov-title">Streamlit UI</div>
+            <div class="ov-desc">Build a fully interactive web interface in pure Python — forms, tables, charts with zero HTML/CSS</div>
+          </div>
+          <div class="overview-card">
+            <div class="ov-icon">🏗️</div>
+            <div class="ov-title">3-Tier Architecture</div>
+            <div class="ov-desc">Understand and implement a real-world client-server pattern used by production applications</div>
+          </div>
+          <div class="overview-card">
+            <div class="ov-icon">📊</div>
+            <div class="ov-title">Analytics + Plotly</div>
+            <div class="ov-desc">Write server-side analytics and render interactive bar &amp; pie charts from live data</div>
+          </div>
+          <div class="overview-card">
+            <div class="ov-icon">🔧</div>
+            <div class="ov-title">Dev Environment</div>
+            <div class="ov-desc">Run and coordinate two concurrent servers — a real-world development workflow</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🚀 Possible Extensions</div>
+        <ul class="checklist">
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div><strong>Authentication</strong> — add login/logout with JWT tokens</li>
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div><strong>Multiple Subjects</strong> — relate students to a courses table (many-to-many)</li>
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div><strong>CSV Export</strong> — download student data as a CSV or PDF report</li>
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div><strong>Search &amp; Filter</strong> — filter by grade, subject, or marks range</li>
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div><strong>Deployment</strong> — host on Render, Railway, or a VPS for public access</li>
+          <li onclick="toggleCheck(this)"><div class="check-box">✓</div><strong>Auto Grade</strong> — derive grade from marks automatically in crud.py</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Quick Reference</div>
+        <div class="chips">
+          <span class="chip blue">FastAPI</span>
+          <span class="chip blue">Pydantic</span>
+          <span class="chip blue">SQLAlchemy</span>
+          <span class="chip green">Streamlit</span>
+          <span class="chip green">Plotly</span>
+          <span class="chip purple">SQLite</span>
+          <span class="chip purple">REST API</span>
+          <span class="chip">CRUD</span>
+          <span class="chip">ORM</span>
+          <span class="chip">3-Tier Architecture</span>
+          <span class="chip">uvicorn</span>
+        </div>
+      </div>
+
+      <div class="analogy-box">
+        <div class="analogy-label">🎉 Session Wrap-Up</div>
+        You've gone from zero to a fully working full-stack application — a FastAPI backend with SQLite, Pydantic validation, SQLAlchemy ORM, and a Streamlit frontend with Plotly charts. This is the exact same stack pattern used in data engineering and backend roles at real companies.
+      </div>
+
+      <div class="step-nav">
+        <button class="btn btn-secondary" onclick="prevStep()">← Back</button>
+        <button class="btn btn-primary" onclick="goTo(0)">↺ Restart Session</button>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  let current = 0;
+  const totalSteps = 8;
+  const done = new Set();
+
+  function goTo(n) {
+    document.getElementById('step-' + current).classList.remove('active');
+    document.getElementById('nav-' + current)?.classList.remove('active');
+
+    done.add(current);
+    document.getElementById('nav-' + current)?.classList.add('done');
+
+    current = n;
+    document.getElementById('step-' + current).classList.add('active');
+    document.getElementById('nav-' + current)?.classList.remove('done');
+    document.getElementById('nav-' + current)?.classList.add('active');
+    updateProgress();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function nextStep() { if (current < totalSteps - 1) goTo(current + 1); }
+  function prevStep() { if (current > 0) goTo(current - 1); }
+
+  function updateProgress() {
+    const pct = Math.round((done.size / totalSteps) * 100);
+    document.getElementById('globalProgress').style.width = pct + '%';
+    document.getElementById('progressLabel').textContent = done.size + ' / ' + totalSteps;
+  }
+
+  function toggleCheck(el) {
+    el.classList.toggle('checked');
+  }
+
+  function copyCode(btn) {
+    const pre = btn.closest('.code-block').querySelector('pre');
+    const text = pre.innerText;
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = 'Copied!';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+    });
+  }
+
+  // Keyboard navigation
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') nextStep();
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   prevStep();
+  });
+</script>
+</body>
+</html>
